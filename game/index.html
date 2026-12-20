@@ -2,7 +2,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>SKYLINE COURIER 3D — Neon Flight</title>
 <style>
-*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#04101f;font-family:"Segoe UI",system-ui,sans-serif;-webkit-user-select:none;user-select:none}
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;touch-action:none;overscroll-behavior:none;-webkit-tap-highlight-color:transparent;background:#04101f;font-family:"Segoe UI",system-ui,sans-serif;-webkit-user-select:none;user-select:none}
 #gl{position:fixed;inset:0}canvas{display:block}
 #ui{position:fixed;inset:0;pointer-events:none;color:#eafcff}
 .hud{position:absolute;top:12px;display:flex;gap:8px}#hudL{left:12px}#hudR{right:12px}
@@ -27,9 +27,9 @@ h1{margin:0;font-size:clamp(40px,9vw,92px);font-weight:900;letter-spacing:.08em;
 .keys{margin-top:18px;display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
 .keys span{background:rgba(4,30,52,.72);border:1px solid rgba(110,231,255,.4);border-radius:8px;padding:6px 10px;font-size:12px;font-weight:700}
 .stats{display:flex;gap:26px;margin-top:18px}.stats .val{font-size:32px}
-#touch{position:absolute;bottom:18px;left:0;right:0;display:none;justify-content:space-between;padding:0 18px}
+#touch{position:absolute;bottom:0;left:0;right:0;display:none;justify-content:space-between;align-items:flex-end;padding:0 16px calc(16px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}.tbtn{touch-action:none}#tBomb{width:104px;height:104px;border-color:rgba(255,214,10,.9);background:radial-gradient(circle at 50% 35%,rgba(255,170,0,.8),rgba(120,45,0,.65));font-size:19px;opacity:.5}#tBomb.ready{opacity:1;animation:bombPulse .8s infinite alternate}@keyframes bombPulse{from{box-shadow:0 0 8px rgba(255,170,0,.5)}to{box-shadow:0 0 36px rgba(255,190,0,.95);transform:scale(1.06)}}#tPause{width:52px;height:52px;font-size:18px;margin-bottom:20px}#steerHint{position:absolute;left:50%;bottom:calc(132px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));transform:translateX(-50%);display:none;background:rgba(4,30,52,.66);border:1px solid rgba(110,231,255,.4);border-radius:999px;padding:7px 14px;font-size:13px;font-weight:700;white-space:nowrap;transition:opacity .5s}#flash{position:absolute;inset:0;background:radial-gradient(circle,rgba(255,255,255,.95),rgba(255,190,60,.55) 55%,transparent 78%);opacity:0}
 .tbtn{pointer-events:auto;width:74px;height:74px;border-radius:50%;border:2px solid rgba(140,240,255,.6);background:rgba(4,32,54,.5);color:#eafcff;font-weight:900}
-@media(pointer:coarse){#touch{display:flex}.bar{width:82px}.val{font-size:16px}}
+@media(pointer:coarse){.bar{width:82px}.val{font-size:16px}}body.playing #touch{display:flex}body.playing #steerHint{display:block}
 .hidden{display:none!important}
 #fps{position:absolute;bottom:10px;left:12px;font-size:11px;opacity:.65;font-weight:700}
 </style>
@@ -39,7 +39,7 @@ h1{margin:0;font-size:clamp(40px,9vw,92px);font-weight:900;letter-spacing:.08em;
 <div id="ui">
  <div class="hud" id="hudL"><div class="panel"><div class="lab">SCORE</div><div class="val" id="score">0</div></div>
  <div class="panel"><div class="lab">HULL</div><div class="bar"><i id="hullFill" style="width:100%"></i></div>
- <div class="lab" style="margin-top:6px">BOOST</div><div class="bar"><i id="engFill" style="width:100%"></i></div></div></div>
+ <div class="lab" style="margin-top:6px">BOMB 大招</div><div class="bar"><i id="engFill" style="width:100%"></i></div></div></div>
  <div class="panel" id="compass"><div class="lab">HDG</div><div class="val" id="hdg">090° E</div></div>
  <div class="hud" id="hudR"><div class="panel"><div class="lab">ALT ft</div><div class="val" id="alt">1200</div></div>
  <div class="panel"><div class="lab">SPD kt</div><div class="val" id="spd">320</div></div>
@@ -47,23 +47,25 @@ h1{margin:0;font-size:clamp(40px,9vw,92px);font-weight:900;letter-spacing:.08em;
  <div class="panel"><div class="lab">LEVEL</div><div class="val" id="level">1</div></div></div>
  <div id="cross" class="hidden"></div><div id="banner"></div><div id="combo"></div><div id="fps"></div>
  <div class="screen" id="menu"><h1>SKYLINE<br>COURIER 3D</h1>
-  <div class="sub">Thread the golden rings over the neon coast, blast rogue drones and bring down the mothership.
-  Chain rings for combos. Best score: <b id="best">0</b></div>
+  <div class="sub">雷霆战机式操控：按住拖动，飞机 1:1 跟随；自动开火、自动前进，
+  你只管走位躲弹幕、穿金环、吃道具，大招满了清屏打母舰。Best score: <b id="best">0</b></div>
   <button class="btn" id="startBtn">✈ TAKE OFF</button>
-  <div class="keys"><span>WASD / arrows steer</span><span>SPACE boost</span><span>F / click fire</span><span>SHIFT brake</span><span>P pause</span><span>gamepad + touch</span></div></div>
+  <div class="keys"><span>👆 按住任意位置拖动 · 飞机在手指上方不遮挡</span><span>🔫 自动开火</span><span>💥 大招按钮清屏</span></div><div class="keys" style="margin-top:8px"><span>鼠标拖动 / WASD 走位</span><span>空格 = 大招</span><span>P 暂停</span></div></div>
  <div class="screen hidden" id="over"><h1 style="font-size:clamp(36px,7vw,68px)">MISSION<br>COMPLETE</h1>
   <div class="stats"><div><div class="lab">SCORE</div><div class="val" id="fScore">0</div></div>
   <div><div class="lab">RINGS</div><div class="val" id="fRings">0</div></div>
   <div><div class="lab">KILLS</div><div class="val" id="fKills">0</div></div>
   <div><div class="lab">BEST COMBO</div><div class="val" id="fCombo">0</div></div></div>
   <div class="sub" id="rank"></div><button class="btn" id="againBtn">↻ FLY AGAIN</button></div>
- <div id="touch"><button class="tbtn" id="tBoost">BOOST</button><button class="tbtn" id="tFire">FIRE</button></div>
+ <div id="flash"></div><div id="steerHint">👆 按住拖动走位 · 自动开火中</div>
+ <div id="touch"><button class="tbtn" id="tPause" aria-label="暂停">❚❚</button><button class="tbtn ready" id="tBomb">💥 大招<br><span id="bombPct" style="font-size:12px;opacity:.9">READY</span></button></div>
 </div>
 <script type="module">
 import * as THREE from 'three';
 const $=id=>document.getElementById(id),clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t;
 const q=new URLSearchParams(location.search),SHOT=q.get('shot');
 let seed=+(q.get('seed')||7);const rnd=()=>{seed=(seed*1103515245+12345)&0x7fffffff;return seed/0x7fffffff};
+const BX=()=>innerWidth<innerHeight?34:52; // playfield half-width, narrower in portrait so the plane never leaves the screen
 
 // renderer / scene
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
@@ -160,6 +162,11 @@ function buildPlane(){const p=new THREE.Group();
  fin.position.set(0,1.25,3.5);fin.rotation.x=.28;fin.castShadow=true;p.add(fin);
  const stripe=new THREE.Mesh(new THREE.TorusGeometry(1.06,.13,8,24),orange);
  stripe.position.z=1.15;p.add(stripe);
+ const core=new THREE.Mesh(new THREE.SphereGeometry(.34,12,10),new THREE.MeshBasicMaterial({color:0xffffff}));
+ core.position.set(0,1.02,.7);p.add(core);p.userData.core=core; // on top of fuselage: visible hitbox
+ const coreGlow=new THREE.Mesh(new THREE.SphereGeometry(.62,12,10),
+  new THREE.MeshBasicMaterial({color:0x37e0ff,transparent:true,opacity:.45}));
+ coreGlow.position.copy(core.position);p.add(coreGlow);p.userData.coreGlow=coreGlow;
  return p}
 const plane=buildPlane();scene.add(plane);
 
@@ -168,7 +175,7 @@ const ringMat=new THREE.MeshStandardMaterial({color:0xffb703,emissive:0xff9500,e
 const ringGeo=new THREE.TorusGeometry(7,.62,12,42);
 const ringsArr=[];
 function spawnRing(z){const m=new THREE.Mesh(ringGeo,ringMat);m.castShadow=true;
- m.position.set((rnd()*2-1)*34,13+rnd()*22,z);scene.add(m);
+ m.position.set((rnd()*2-1)*(BX()-7),14+rnd()*20,z);scene.add(m);
  const inner=new THREE.Mesh(new THREE.TorusGeometry(5.9,.16,8,36),new THREE.MeshBasicMaterial({color:0xfff3b0}));
  m.add(inner);ringsArr.push({m,got:false,spin:rnd()*6})}
 function buildDrone(){const d=new THREE.Group();
@@ -182,7 +189,7 @@ function buildDrone(){const d=new THREE.Group();
   rot.rotation.x=Math.PI/2;rot.position.set(sx*3.1,.62,sz*1.85);d.add(rot);(d.userData.rots??=[]).push(rot)}
  return d}
 const drones=[];
-function spawnDrone(z){const m=buildDrone();m.position.set((rnd()*2-1)*42,12+rnd()*24,z);scene.add(m);
+function spawnDrone(z){const m=buildDrone();m.position.set((rnd()*2-1)*(BX()+2),13+rnd()*22,z);scene.add(m);
  drones.push({m,hp:2,ph:rnd()*6,fire:1+rnd()*2})}
 let boss=null;
 function spawnBoss(){const b=new THREE.Group();
@@ -234,7 +241,7 @@ function noiseBurst(dur,vol,fc){if(!AC)return;const n=AC.createBufferSource(),bu
  const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=fc||900;const gn=AC.createGain();gn.gain.value=vol;
  n.connect(f);f.connect(gn);gn.connect(master);n.start()}
 const sfx={ring(){beep(880,.18,'sine',.2,660);setTimeout(()=>beep(1320,.22,'sine',.16,440),70)},
- shot(){beep(1400,.09,'square',.05,-900)},boom(){noiseBurst(.5,.42,700);beep(90,.45,'sine',.3,-50)},
+ shot(){beep(1400,.07,'square',.022,-900)},boom(){noiseBurst(.5,.42,700);beep(90,.45,'sine',.3,-50)},
  hit(){noiseBurst(.25,.35,500);beep(160,.25,'sawtooth',.2,-80)},pick(){beep(660,.12,'triangle',.18,330)},
  dash(){noiseBurst(.35,.22,2400)},level(){[523,659,784,1046].forEach((f,i)=>setTimeout(()=>beep(f,.25,'triangle',.2),i*110))}};
 let musicT=0;const bass=[55,55,65.4,55,49,49,73.4,82.4];
@@ -244,12 +251,12 @@ function music(dt){if(!AC||state!=='play')return;musicT-=dt;if(musicT<=0){musicT
 // state
 let state='menu',paused=false,t=0,shake=0,speed=46,vel=new THREE.Vector3(),bank=0,pitch=0;
 let score=0,rings=0,ringsLvl=0,level=1,kills=0,combo=0,bestCombo=0,comboT=0,hull=100,energy=100;
-let dashT=0,invuln=0,fireCd=0,bossTimer=55,best=+(localStorage.getItem('skylineBest')||0);
+let tx=0,ty=24,bombFlash=0,invuln=0,fireCd=0,bossTimer=55,best=+(localStorage.getItem('skylineBest')||0);
 $('best').textContent=best.toLocaleString();
-const keys={};let drag=null,firing=false;
+const keys={};let drag=null;
 function banner(txt){const b=$('banner');b.textContent=txt;b.style.opacity=1;clearTimeout(b._h);b._h=setTimeout(()=>b.style.opacity=0,2000)}
-function reset(){plane.position.set(0,24,0);camPos.set(0,31.5,25);camera.position.copy(camPos);vel.set(0,0,0);bank=pitch=0;speed=46;
- score=rings=ringsLvl=kills=combo=bestCombo=0;level=1;hull=energy=100;bossTimer=55;
+function reset(){plane.position.set(0,24,0);tx=0;ty=24;camPos.set(0,31.5,25);camera.position.copy(camPos);vel.set(0,0,0);bank=pitch=0;speed=46;
+ score=rings=ringsLvl=kills=combo=bestCombo=0;level=1;hull=energy=100;bossTimer=55;drag=null;
  for(const r of ringsArr)scene.remove(r.m);ringsArr.length=0;
  for(const d of drones)scene.remove(d.m);drones.length=0;
  for(const b of[...bullets,...ebullets])scene.remove(b.m);bullets.length=ebullets.length=0;
@@ -257,33 +264,55 @@ function reset(){plane.position.set(0,24,0);camPos.set(0,31.5,25);camera.positio
  if(boss){scene.remove(boss.m);boss=null}
  for(let i=0;i<7;i++)spawnRing(-70-i*62);for(let i=0;i<5;i++)spawnDrone(-110-i*70);
  chunks.forEach((c,i)=>c.position.z=-i*220+110);placeTrees(0);placeClouds(0,0)}
-function start(){audio();if(AC&&AC.state==='suspended')AC.resume();reset();state='play';paused=false;
- $('menu').classList.add('hidden');$('over').classList.add('hidden');$('cross').classList.remove('hidden');
- banner('LEVEL 1 — NEON COAST')}
+function start(){document.body.classList.add('playing');audio();if(AC&&AC.state==='suspended')AC.resume();reset();state='play';paused=false;
+ $('menu').classList.add('hidden');$('over').classList.add('hidden');
+ const h=$('steerHint');h.style.opacity=1;clearTimeout(h._h);h._h=setTimeout(()=>h.style.opacity=0,6000);
+ banner('LEVEL 1 — 拖动走位，自动开火！')}
 $('startBtn').onclick=start;$('againBtn').onclick=start;
-function gameOver(){state='over';if(engGain)engGain.gain.value=0;$('cross').classList.add('hidden');
+function gameOver(){document.body.classList.remove('playing');state='over';if(engGain)engGain.gain.value=0;$('cross').classList.add('hidden');
  if(score>best){best=score;localStorage.setItem('skylineBest',best)}
  $('fScore').textContent=score.toLocaleString();$('fRings').textContent=rings;$('fKills').textContent=kills;
  $('fCombo').textContent='×'+bestCombo;
  $('rank').textContent=score>30000?'🏆 ACE OF THE COAST — legendary flying!':score>15000?'🥇 Top courier. The mothership fears you.':score>6000?'🥈 Solid run. Chase those combos!':'🥉 Every ace starts somewhere. Fly again!';
  $('over').classList.remove('hidden')}
-function hurt(n){if(invuln>0||dashT>0||state!=='play')return;hull-=n;invuln=.8;shake=Math.max(shake,.7);combo=0;sfx.hit();
+function hurt(n){if(invuln>0||state!=='play')return;hull-=n;invuln=.8;shake=Math.max(shake,.7);combo=0;sfx.hit();
  burst(plane.position,22,0xff6b6b,18);if(hull<=0){hull=0;burst(plane.position,90,0xffb703,30);sfx.boom();
   plane.visible=false;state='dying';setTimeout(()=>{plane.visible=true;gameOver()},900)}}
 function addScore(n){score+=n;bestCombo=Math.max(bestCombo,combo)}
+function bomb(){if(state!=='play'||paused||energy<100)return;energy=0;bombFlash=1;shake=Math.max(shake,1);
+ invuln=Math.max(invuln,1.6);sfx.boom();sfx.dash();banner('💥 大招清屏！');
+ burst(plane.position,90,0xffd60a,38);burst(plane.position,60,0x9d6bff,30);
+ for(const b of ebullets){burst(b.m.position,6,0xff8fab,10);scene.remove(b.m)}ebullets.length=0;
+ for(const d of drones){if(d.hp>0&&d.m.position.z<plane.position.z+12&&d.m.position.z>plane.position.z-300){
+  d.hp=0;kills++;addScore(400);burst(d.m.position,52,0xff9500,28);
+  if(Math.random()<.35)spawnPickup(d.m.position.clone())}}
+ if(boss){boss.hp-=16;burst(boss.m.position,70,0xffb703,34);
+  if(boss.hp<=0){addScore(5000);kills++;banner('💥 MOTHERSHIP DOWN +5000');
+   burst(boss.m.position,150,0xffb703,42);
+   spawnPickup(boss.m.position.clone().add(new THREE.Vector3(-8,0,0)));
+   spawnPickup(boss.m.position.clone().add(new THREE.Vector3(8,0,0)));
+   scene.remove(boss.m);boss=null;bossTimer=52}}}
 
 // input
 addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='Space')e.preventDefault();
- if(e.code==='KeyP'&&state==='play'){paused=!paused;banner(paused?'❚❚ PAUSED':'▶ RESUME')}
+ if((e.code==='Space'||e.code==='KeyB')&&!e.repeat)bomb();
+ if(e.code==='KeyP'&&state==='play'){paused=!paused;banner(paused?'❚❚ PAUSED 已暂停':'▶ RESUME 继续')}
  if((e.code==='Enter')&&state!=='play')start()});
 addEventListener('keyup',e=>keys[e.code]=false);
-renderer.domElement.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY};firing=true});
-addEventListener('pointermove',e=>{if(drag){vel.x=clamp((e.clientX-drag.x)*.55,-42,42);vel.y=clamp(-(e.clientY-drag.y)*.45,-34,34)}});
-addEventListener('pointerup',()=>{drag=null;firing=false});
-$('tFire').addEventListener('pointerdown',e=>{e.stopPropagation();firing=true});
-$('tFire').addEventListener('pointerup',()=>firing=false);
-$('tBoost').addEventListener('pointerdown',e=>{e.stopPropagation();keys.Space=true});
-$('tBoost').addEventListener('pointerup',()=>keys.Space=false);
+// Thunder-Fighter drag: relative displacement, plane follows the finger 1:1 and
+// never jumps under it, so you can hold anywhere below the plane without hiding it.
+renderer.domElement.addEventListener('pointerdown',e=>{if(state==='play')drag={id:e.pointerId,x:e.clientX,y:e.clientY}});
+addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;
+ const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.x=e.clientX;drag.y=e.clientY;
+ if(state!=='play'||paused)return;
+ tx=clamp(tx+dx*(BX()*2/innerWidth)*1.12,-BX(),BX());
+ ty=clamp(ty-dy*(42/innerHeight)*1.18,9,50);
+ $('steerHint').style.opacity=0});
+const endDrag=e=>{if(drag&&e.pointerId===drag.id)drag=null};
+addEventListener('pointerup',endDrag);addEventListener('pointercancel',endDrag);
+$('tBomb').addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();bomb()});
+$('tPause').addEventListener('pointerdown',e=>{e.stopPropagation();if(state==='play'){paused=!paused;banner(paused?'❚❚ PAUSED 已暂停':'▶ RESUME 继续')}});
+$('menu').addEventListener('pointerdown',e=>{if(e.target.id!=='startBtn')start()});
 function gamepad(){const gp=navigator.getGamepads?.()[0];if(!gp)return{x:0,y:0,fire:false,boost:false};
  const dz=v=>Math.abs(v)<.14?0:v;return{x:dz(gp.axes[0]||0),y:-dz(gp.axes[1]||0),
  fire:!!gp.buttons[7]?.pressed||!!gp.buttons[0]?.pressed,boost:!!gp.buttons[6]?.pressed||!!gp.buttons[1]?.pressed}}
@@ -301,34 +330,34 @@ function update(dt){
  if(paused)return;
  const ax=((keys.ArrowRight||keys.KeyD)?1:0)-((keys.ArrowLeft||keys.KeyA)?1:0)+gp.x;
  const ay=((keys.ArrowUp||keys.KeyW)?1:0)-((keys.ArrowDown||keys.KeyS)?1:0)+gp.y;
- if(!drag){vel.x+=ax*dt*95;vel.y+=ay*dt*78;vel.x*=Math.pow(.08,dt);vel.y*=Math.pow(.08,dt)}
- plane.position.x=clamp(plane.position.x+vel.x*dt,-52,52);
- plane.position.y=clamp(plane.position.y+vel.y*dt,7,58);
- if(plane.position.y<=7.2)hurt(6);
- bank=lerp(bank,clamp(-vel.x*.022,-1.05,1.05),dt*5);
- pitch=lerp(pitch,clamp(vel.y*.014,-.5,.5),dt*5);
- plane.rotation.set(-pitch,clamp(-vel.x*.006,-.4,.4),bank);
- const brake=keys.ShiftLeft||keys.ShiftRight;
- if((keys.Space||gp.boost)&&energy>1&&dashT<=0){dashT=.6;sfx.dash()}
- dashT-=dt;invuln-=dt;fireCd-=dt;comboT-=dt;if(comboT<=0)combo=0;
- speed=lerp(speed,brake?27:dashT>0?96:46+level*3,dt*2.6);
+ if(ax||ay){tx=clamp(tx+ax*58*dt,-BX(),BX());ty=clamp(ty+ay*46*dt,9,50)}
+ if(gp.boost)bomb();
+ const px=plane.position.x,py=plane.position.y,k=1-Math.exp(-dt*20);
+ plane.position.x+=(tx-px)*k;plane.position.y+=(ty-py)*k;
+ vel.x=lerp(vel.x,(plane.position.x-px)/Math.max(dt,.001),.45);
+ vel.y=lerp(vel.y,(plane.position.y-py)/Math.max(dt,.001),.45);
+ bank=lerp(bank,clamp(-vel.x*.016,-.95,.95),dt*7);
+ pitch=lerp(pitch,clamp(vel.y*.01,-.45,.45),dt*7);
+ plane.rotation.set(-pitch,clamp(-vel.x*.004,-.35,.35),bank);
+ invuln-=dt;fireCd-=dt;comboT-=dt;if(comboT<=0)combo=0;
+ speed=lerp(speed,Math.min(62,46+level*2.5),dt*2.6);
  plane.position.z-=speed*dt;
- energy=clamp(energy+(dashT>0?-36*dt:9*dt),0,100);
+ energy=clamp(energy+dt*3.2,0,100); // bomb charge trickles up; rings/kills/pickups fill it faster
  if(engOsc){engOsc.frequency.value=52+speed*1.15;engGain.gain.value=.03+speed*.0007}
  plane.visible=!(invuln>0&&Math.sin(t*28)>0);
- const glowS=dashT>0?1.9:1+Math.sin(t*30)*.12;
+ const glowS=1+Math.sin(t*30)*.12;
  plane.userData['glow-1'].scale.setScalar(glowS);plane.userData['glow1'].scale.setScalar(glowS);
- if(state==='play')burst(new THREE.Vector3(plane.position.x,plane.position.y-.6,plane.position.z+4.4),
-  dashT>0?3:1,dashT>0?0x9d6bff:0x4cc9f0,3);
- // fire
- if((keys.KeyF||firing||gp.fire)&&fireCd<=0&&state==='play'){fireCd=.13;sfx.shot();
+ plane.userData.coreGlow.scale.setScalar(1+Math.sin(t*6)*.35);
+ if(state==='play')burst(new THREE.Vector3(plane.position.x,plane.position.y-.6,plane.position.z+4.4),1,0x4cc9f0,3);
+ // auto-fire, always on (Thunder Fighter style) — you only steer
+ if(fireCd<=0&&state==='play'){fireCd=.15;sfx.shot();
   for(const s of[-1,1])shoot(new THREE.Vector3(plane.position.x+s*2.5,plane.position.y-.5,plane.position.z-2),
-   new THREE.Vector3(vel.x*.25,vel.y*.25,-230),bullets,bMat)}
+   new THREE.Vector3(0,0,-240),bullets,bMat)}
  // rings
  for(const r of ringsArr){r.spin+=dt;r.m.rotation.z=r.spin*.6;
   const dz=plane.position.z-r.m.position.z;
   if(!r.got&&Math.abs(dz)<4){const d=Math.hypot(r.m.position.x-plane.position.x,r.m.position.y-plane.position.y);
-   if(d<7.4){r.got=true;r.m.visible=false;rings++;ringsLvl++;combo++;comboT=3.2;addScore(250+combo*50);
+   if(d<9){r.got=true;r.m.visible=false;rings++;ringsLvl++;combo++;comboT=3.2;addScore(250+combo*50);
     energy=clamp(energy+14,0,100);sfx.ring();burst(r.m.position,34,0xffd60a,22);
     if(ringsLvl>=10){ringsLvl=0;level++;hull=clamp(hull+25,0,100);
      banner('LEVEL '+level);sfx.level()}}}}
@@ -341,25 +370,25 @@ function update(dt){
   d.m.userData.eye.scale.setScalar(1+Math.sin(t*7+d.ph)*.25);
   d.fire-=dt;const dz=plane.position.z-d.m.position.z;
   if(d.fire<=0&&dz>-190&&dz<-45){d.fire=2.3+Math.random()*1.7;
-   const dir=plane.position.clone().sub(d.m.position).normalize().multiplyScalar(74);
+   const dir=plane.position.clone().sub(d.m.position).normalize().multiplyScalar(62);
    shoot(d.m.position.clone(),dir,ebullets,eMat)}
-  if(Math.abs(dz)<5&&d.m.position.distanceTo(plane.position)<6){d.hp=0;hurt(16);burst(d.m.position,40,0xff9500,26)}}
+  if(Math.abs(dz)<5&&d.m.position.distanceTo(plane.position)<3.4){d.hp=0;hurt(14);burst(d.m.position,40,0xff9500,26)}}
  for(let i=drones.length-1;i>=0;i--)if(drones[i].hp<=0||drones[i].m.position.z>plane.position.z+30){
   scene.remove(drones[i].m);drones.splice(i,1);spawnDrone(plane.position.z-420-rnd()*110)}
  // boss
  bossTimer-=dt;if(!boss&&bossTimer<=0&&state==='play')spawnBoss();
- if(boss){boss.ph+=dt;boss.m.position.x=Math.sin(boss.ph*.55)*30;
+ if(boss){boss.ph+=dt;boss.m.position.x=Math.sin(boss.ph*.55)*(BX()-9);
   boss.m.position.y=30+Math.cos(boss.ph*.8)*7;
   boss.m.position.z=lerp(boss.m.position.z,plane.position.z-105,dt*.7);
   boss.m.rotation.y=boss.ph*.35;
   boss.fire-=dt;if(boss.fire<=0){boss.fire=Math.max(.6,1.35-level*.1);
-   for(let i=-1;i<=1;i++){const dir=plane.position.clone().sub(boss.m.position).normalize().multiplyScalar(80);
+   for(let i=-1;i<=1;i++){const dir=plane.position.clone().sub(boss.m.position).normalize().multiplyScalar(68);
     dir.x+=i*13;shoot(boss.m.position.clone().add(new THREE.Vector3(i*9,-2,14)),dir,ebullets,eMat)}}}
  // bullets
  for(const b of bullets){b.m.position.addScaledVector(b.v,dt);
   for(const d of drones)if(d.hp>0&&b.m.position.distanceTo(d.m.position)<4.4){b.m.position.z=1e7;d.hp--;
    burst(b.m.position,12,0xffd60a,14);
-   if(d.hp<=0){kills++;combo++;comboT=3.2;addScore(400+combo*40);sfx.boom();
+   if(d.hp<=0){kills++;combo++;comboT=3.2;energy=clamp(energy+8,0,100);addScore(400+combo*40);sfx.boom();
     burst(d.m.position,52,0xff9500,28);if(Math.random()<.4)spawnPickup(d.m.position.clone())}}
   if(boss&&b.m.position.distanceTo(boss.m.position)<21){b.m.position.z=1e7;boss.hp--;
    burst(b.m.position,10,0xffe066,13);
@@ -371,14 +400,17 @@ function update(dt){
  for(let i=bullets.length-1;i>=0;i--)if(bullets[i].m.position.z<plane.position.z-330||bullets[i].m.position.z>1e6){
   scene.remove(bullets[i].m);bullets.splice(i,1)}
  for(const b of ebullets){b.m.position.addScaledVector(b.v,dt);
-  if(b.m.position.distanceTo(plane.position)<3.4){b.m.position.z=1e7;hurt(9)}}
+  // tiny core hitbox: graze the wings safely
+  if(b.m.position.distanceTo(plane.position)<1.6){b.m.position.z=1e7;hurt(9)}}
  for(let i=ebullets.length-1;i>=0;i--)if(ebullets[i].m.position.z>plane.position.z+24||ebullets[i].m.position.z>1e6){
   scene.remove(ebullets[i].m);ebullets.splice(i,1)}
  for(const p of pickups){p.ph+=dt*4;p.m.rotation.y+=dt*3.4;p.m.rotation.x+=dt*1.6;
   p.m.position.y+=Math.sin(p.ph)*dt*2.2;
-  if(p.m.position.distanceTo(plane.position)<6.5){p.m.position.z=1e7;sfx.pick();
+  const pd=p.m.position.distanceTo(plane.position);
+  if(pd<30)p.m.position.lerp(plane.position,Math.min(1,dt*(pd<14?6:2.6))); // magnet pickup
+  if(pd<7.5){p.m.position.z=1e7;sfx.pick();
    burst(p.m.position,24,0x37e08b,16);addScore(150);
-   if(p.kind==='hull')hull=clamp(hull+22,0,100);else energy=100}}
+   if(p.kind==='hull')hull=clamp(hull+22,0,100);else energy=clamp(energy+45,0,100)}}
  for(let i=pickups.length-1;i>=0;i--)if(pickups[i].m.position.z>plane.position.z+24||pickups[i].m.position.z>1e6){
   scene.remove(pickups[i].m);pickups.splice(i,1)}
  // particles
@@ -394,7 +426,8 @@ function update(dt){
  if(shake>0)camera.position.add(new THREE.Vector3((Math.random()-.5)*shake*2.2,(Math.random()-.5)*shake*2.2,0));
  lookTmp.set(plane.position.x*.92,plane.position.y+1.6,plane.position.z-42);
  camera.lookAt(lookTmp);camera.rotation.z+=bank*.22;
- camera.fov=lerp(camera.fov,dashT>0?72:62,dt*4);camera.updateProjectionMatrix();
+ camera.fov=lerp(camera.fov,62,dt*4);camera.updateProjectionMatrix();
+ bombFlash=Math.max(0,bombFlash-dt*2.4);$('flash').style.opacity=bombFlash*.85;
  recycle();
 }
 function recycle(){const pz=plane.position.z;
@@ -409,11 +442,13 @@ function hud(){$('score').textContent=score.toLocaleString();
  const hdg=((90+plane.position.x*.8)%360+360)%360;
  $('hdg').textContent=String(Math.round(hdg)).padStart(3,'0')+'° '+dirs[Math.round(hdg/45)%8];
  $('hullFill').style.width=hull+'%';$('engFill').style.width=energy+'%';
+ $('tBomb').classList.toggle('ready',energy>=100);
+ $('bombPct').textContent=energy>=100?'READY 可放!':Math.floor(energy)+'%';
  const c=$('combo');if(combo>=2){c.style.opacity=1;c.innerHTML='COMBO ×'+combo+'<div style="font-size:12px;color:#fff">keep the chain!</div>'}else c.style.opacity=0}
 reset();
-if(SHOT==='play'||SHOT==='boss'){state='play';$('menu').classList.add('hidden');$('cross').classList.remove('hidden');
+if(SHOT==='play'||SHOT==='boss'){state='play';document.body.classList.add('playing');$('menu').classList.add('hidden');$('steerHint').style.opacity=0;
  score=18450;rings=17;ringsLvl=7;level=2;combo=6;hull=78;
- plane.position.set(6,26,-160);camPos.set(5.2,32.2,-139);camera.position.copy(camPos);vel.x=0;bank=.3;speed=52;
+ plane.position.set(6,26,-160);tx=6;ty=26;camPos.set(5.2,32.2,-139);camera.position.copy(camPos);vel.x=0;bank=.3;speed=52;
  ringsArr.forEach((r,i)=>r.m.position.set([8,-18,22,-30,14,0,-12][i],[27,34,22,30,38,26,33][i],-205-i*58));
  drones.forEach((d,i)=>d.m.position.set([-22,26,-34,18,38][i],[34,38,28,42,30][i],-225-i*66));
  if(SHOT==='boss'){spawnBoss();boss.m.position.set(-8,34,-268);boss.hp=36}
